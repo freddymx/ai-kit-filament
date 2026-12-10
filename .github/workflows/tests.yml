@@ -14,6 +14,12 @@ on:
 permissions:
   contents: read
 
+# laravel/mcp (pulled by laravel/boost, dev-only) has open advisories with no
+# fixed release; Composer >= 2.9 blocks dependency resolution by default.
+# These are dev-only, so keep CI running.
+env:
+  COMPOSER_NO_SECURITY_BLOCKING: 1
+
 jobs:
   pest:
     name: PHP ${{ matrix.php }}
