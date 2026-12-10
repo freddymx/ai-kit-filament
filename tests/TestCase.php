@@ -65,6 +65,10 @@ abstract class TestCase extends Orchestra
         $app['config']->set('ai-kit.embeddings.dimensions', FakeEmbedder::DIMENSIONS);
         $app['config']->set('ai-kit.embeddings.cache', false);
 
+        // The API Keys resource is registered only while the key-authenticated
+        // RAG API is enabled, so the panel tests exercise that surface.
+        $app['config']->set('ai-kit.features.api', true);
+
         $app->singleton(Embedder::class, fn (): Embedder => new FakeEmbedder());
     }
 

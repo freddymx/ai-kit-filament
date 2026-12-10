@@ -137,6 +137,22 @@ SDK's `ai.providers.local` in the same request (direct `Ai::text()` /
 `Ai::embeddings()` calls see it too); **Reset to .env** (with confirmation)
 deletes the row and re-applies the `.env` values just as immediately.
 
+### API keys
+
+**AI Kit → API Keys** manages the credentials for the key-authenticated RAG API
+(`POST {prefix}/v1/ask|search|ask/stream`). Create a key, optionally scope it to
+one or more **knowledge bases** (empty = all), and set an expiry. The plaintext
+token is shown **once**, in a persistent notification on create/rotate — only
+its hash is stored, so copy it then. Row actions: **Rotate** (new token, the old
+one dies immediately) and **Revoke** (requests start failing with 401). The
+table shows the token prefix, allowed collections, status, and last use.
+
+The resource is registered only while `ai-kit.features.api` is on — keys are
+useless without the API. The same operations are available headless:
+`php artisan ai-kit:key {list|new|show|rotate|revoke|delete}`. Keys live in the
+core's `ai_kit_api_keys` table, so run `php artisan migrate` after upgrading
+(the migration ships with `freddymx/ai-kit-core`).
+
 ## Optional features
 
 Toggle in `config/ai-kit.php` (or `.env`):
@@ -146,6 +162,7 @@ Toggle in `config/ai-kit.php` (or `.env`):
     'dashboard'   => env('AI_KIT_DASHBOARD', true),    // register the Dashboard page
     'token_usage' => env('AI_KIT_TOKEN_USAGE', true),  // token columns, per-message tokens, dashboard token stats + chart + cost
     'settings'    => env('AI_KIT_SETTINGS', true),     // register the AI Settings page
+    'api'         => env('AI_KIT_API', false),         // key-authenticated RAG API + API Keys resource
 ],
 ```
 
@@ -154,6 +171,8 @@ Toggle in `config/ai-kit.php` (or `.env`):
 - `settings=false` → the AI Settings page + route are not registered. This flag
   only gates the Filament page: the core resolver keeps working with `.env`
   values (or any overrides already saved in the database).
+- `api=false` → the API Keys resource + the `{prefix}/v1` endpoints are not
+  registered (the core commands `ai-kit:key` keep working).
 
 ### Cost estimates
 

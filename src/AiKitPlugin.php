@@ -9,6 +9,7 @@ use Filament\Panel;
 use SolutionForest\AiKit\Filament\Pages\AiSettingsPage;
 use SolutionForest\AiKit\Filament\Pages\AnalyticsDashboard;
 use SolutionForest\AiKit\Filament\Pages\Playground;
+use SolutionForest\AiKit\Filament\Resources\ApiKeyResource;
 use SolutionForest\AiKit\Filament\Resources\CollectionResource;
 use SolutionForest\AiKit\Filament\Resources\ConversationResource;
 use SolutionForest\AiKit\Filament\Resources\DocumentResource;
@@ -36,11 +37,14 @@ final class AiKitPlugin implements Plugin
     public function register(Panel $panel): void
     {
         $panel
-            ->resources([
+            ->resources(array_values(array_filter([
                 CollectionResource::class,
                 DocumentResource::class,
                 ConversationResource::class,
-            ])
+                // Keys are only useful while the key-authenticated RAG API is
+                // enabled (ai-kit.features.api) — hide the menu otherwise.
+                config('ai-kit.features.api', false) ? ApiKeyResource::class : null,
+            ])))
             ->pages(array_values(array_filter([
                 config('ai-kit.features.dashboard', true) ? AnalyticsDashboard::class : null,
                 Playground::class,

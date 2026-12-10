@@ -32,13 +32,14 @@ El vendor Composer es `freddymx`, pero el **namespace PHP sigue siendo `Solution
 ## 4. Estado actual
 
 - **Versión publicada: `v0.4.4`** (tag exacto en `HEAD`, `git describe` → `v0.4.4`).
-- **Tests: `28 passed / 172 assertions`** (`vendor/bin/pest`, verificado en este repo).
+- **Tests: `34 passed / 212 assertions`** (`vendor/bin/pest`, verificado en este repo).
 - Capacidades implementadas:
   - **Collections** con *relation manager* de Documents: upload de `pdf`, `txt`, `md`, `html`, `.docx`, `.xlsx`, **Add from URL**, ver chunks, re-index, delete, badge de status (`pending / processing / indexed / failed`) y `chunk_count`.
   - **Conversations**: columna con tokens totales (in / out) y vista de mensajes con tokens por mensaje; `canCreate()` es `false`, pero se pueden borrar (acción de fila y bulk, ambas con confirmación; `canDelete()` / `canDeleteAny()` devuelven `true`). El observer del core elimina los mensajes junto con la conversación.
   - **Playground**: chat en vivo embebido del paquete UI con selector de collection incluido (`:collection-selector="true"`); la página no tiene `<select>` propio.
   - **Dashboard** propio (`AI Kit → Dashboard`): documents indexed, chunks, conversaciones de la semana, tokens (30d), costo estimado (30d) y chart apilado prompt vs. completion por día.
   - **AI Settings page**: overrides de provider en DB con descubrimiento de modelos locales; feature flags.
+  - **API Keys**: resource para las credenciales del API RAG (`{prefix}/v1`). Crear con nombre + collections permitidas + expiración; el token se muestra una sola vez; acciones rotate/revoke; columnas de prefijo, estado, último uso y expiración. Registrado solo con `features.api`.
 - `composer validate` pasa sin errores.
 
 ## 5. Estructura del código
@@ -51,8 +52,9 @@ src/Resources/
   CollectionResource.php            # CRUD + DocumentsRelationManager
   DocumentResource.php              # rutas/upload; shouldRegisterNavigation() = false
   ConversationResource.php          # lectura + borrado (fila/bulk) + columna de tokens
+  ApiKeyResource.php                # API keys del RAG HTTP API (solo con features.api)
   */Pages/                          # List/Create/Edit Collections, List/Create Documents,
-                                    # List/View Conversations
+                                    # List/View Conversations, List/Create/Edit API Keys
   CollectionResource/RelationManagers/DocumentsRelationManager.php
 src/Widgets/                        # AiKitStatsWidget, TokenUsageChart
 src/Support/LocalModelDiscovery.php # GET /v1/models o /api/tags, timeout 5s, nunca lanza
@@ -64,13 +66,14 @@ tests/
   Feature/PanelTest.php             # 11 tests: registro, widgets, flags, permisos/acciones de borrado, upload, stats, playground (mount + selector delegado)
   Feature/ConversationDeletionTest.php # borrado de conversación + mensajes vía observer del core
   Feature/SettingsPageTest.php      # 15 tests: page, save/reset, key, discovery, fallback
+  Feature/ApiKeyResourceTest.php    # registro, alta con token único, rotate, revoke, acciones ocultas
   Fixtures/AdminPanelProvider.php   # panel 'admin', path 'admin', AiKitPlugin
   Support/FakeEmbedder.php          # embedder determinístico (DIMENSIONS fijas)
 ```
 
 Nota del Playground: `resources/views/playground.blade.php` solo monta `<livewire:ai-kit.chat :collection="$collection" :collection-selector="true" :history="true" wire:key="pg-{{ $collection }}" />`. No queda ningún `<select>` con `fi-*` ni `id="ck-collection"` en la vista: el selector `ck-*` lo renderiza el componente del paquete UI y resetea el chat al cambiar de base. `Playground::collectionOptions()` solo se usa en `mount()` para preseleccionar la primera collection.
 
-Notas de registro: los widgets **no** se registran panel-wide (`getWidgets()` del panel no los contiene); se renderizan como `getHeaderWidgets()` de `AnalyticsDashboard`. `DocumentResource` se registra para rutas y lógica de upload pero está oculto en la navegación; los documentos se gestionan inline desde cada Collection. `AiKitPlugin::register()` condiciona `AnalyticsDashboard` con `features.dashboard` y `AiSettingsPage` con `features.settings`; `Playground` siempre se registra.
+Notas de registro: los widgets **no** se registran panel-wide (`getWidgets()` del panel no los contiene); se renderizan como `getHeaderWidgets()` de `AnalyticsDashboard`. `DocumentResource` se registra para rutas y lógica de upload pero está oculto en la navegación; los documentos se gestionan inline desde cada Collection. `AiKitPlugin::register()` condiciona `AnalyticsDashboard` con `features.dashboard`, `AiSettingsPage` con `features.settings` y `ApiKeyResource` con `features.api`; `Playground` siempre se registra.
 
 ## 6. Configuración
 
@@ -81,6 +84,7 @@ Los flags viven en **`config/ai-kit.php` del core**, no en este paquete:
 | `features.dashboard` | `AI_KIT_DASHBOARD` | `true` | Registra página/ruta del Dashboard |
 | `features.token_usage` | `AI_KIT_TOKEN_USAGE` | `true` | Columna de tokens, tokens por mensaje, stats de tokens/costo y chart |
 | `features.settings` | `AI_KIT_SETTINGS` | `true` | Registra la página AI Settings |
+| `features.api` | `AI_KIT_API` | `false` | Registra el resource API Keys (el API RAG del core vive en `{prefix}/v1`) |
 | `features.apply_to_sdk` | `AI_KIT_APPLY_TO_SDK` | `true` | Publica además `ai.default` / `ai.default_for_embeddings` en el SDK |
 
 ### AI Settings page
@@ -98,12 +102,23 @@ Ruta `/admin/ai-settings` en el setup default, grupo `AI Kit`, `navigationSort =
 
 **Descubrimiento de modelos:** `LocalModelDiscovery::fetch()` usa `GET {url}/v1/models` para `openai-compatible` (lee `data[].id`, agregando `/v1` si falta) y `GET {url}/api/tags` para `ollama` (lee `models[].name`). Corre al elegir `local`, al cambiar de driver, al salir del campo `local_url` (`live(onBlur: true)`) y con el botón de refresh. Timeout de **5s**, `Accept: JSON` y Bearer token opcional. **Nunca lanza**: cualquier fallo vuelve como `['models' => [], 'error' => ...]` y el formulario cambia el Select por un `TextInput` `{name}_manual` para escribir el id a mano; el error también se muestra como `Notification::warning()`.
 
+### API Keys resource
+
+**AI Kit → API Keys** (`ApiKeyResource`, `navigationSort = 3`) gestiona las credenciales del API RAG del core (`POST {prefix}/v1/ask|search|ask/stream`). Se registra **solo** si `features.api` está en `true`.
+
+- **Form**: `name` (label), `collections` (multi-select de slugs vía `CollectionService::all()`; vacío = todas las bases) y `expires_at` (opcional). No hay campo de token: se genera en el servidor.
+- **Alta**: `CreateApiKey::handleRecordCreation()` delega en `ApiKeyService::create()`, que genera el token y persiste únicamente `hash('sha256', …)` + el prefijo visible. La página guarda el texto plano en una propiedad privada y lo muestra en una `Notification` persistente (`getCreatedNotification()`) — es la única vez que se ve.
+- **Acciones de fila**: `rotate` (regenera el token, lo muestra en una notificación persistente y des-revoca la key; el token anterior falla al instante), `revoke` (setea `revoked_at`; visible solo si la key está activa) y `DeleteAction`. El estado (`active` / `expired` / `revoked`) lo calcula `ApiKey::status()` y se muestra como badge.
+- **Tenancy**: `ApiKey` usa `BelongsToTenant`; con tenancy activa, el `tenant_id` se estampa al crear la key y es el tenant que el middleware del core activa en cada request. Sin tenant activo en el panel el listado no filtra (mismo criterio que el resto de resources).
+- **Paridad CLI**: `php artisan ai-kit:key {list|new|show|rotate|revoke|delete}` (incluye `--collection=*`, `--expires=`, `--tenant=`, `--json`).
+- **Requisito**: la tabla `ai_kit_api_keys` la aporta el core; correr `php artisan migrate` tras actualizar.
+
 ## 7. Flujo de desarrollo local
 
 ```bash
 cd ../ai-kit-filament
 composer install          # usa los path repos ../ai-kit-core y ../ai-kit-ui-livewire
-vendor/bin/pest           # 28 passed / 172 assertions
+vendor/bin/pest           # 34 passed / 212 assertions
 composer validate
 ```
 
@@ -153,10 +168,10 @@ public function panel(Panel $panel): Panel
 
 Checklist antes de publicar:
 
-1. `vendor/bin/pest` en este paquete (y en los hermanos si el cambio es transversal) — estado actual: `29 passed / 183 assertions`.
+1. `vendor/bin/pest` en este paquete (y en los hermanos si el cambio es transversal) — estado actual: `34 passed / 212 assertions`.
 2. `composer validate` sin errores.
-3. Revisar los cuatro flags con `false` y `true`, en especial que `settings=false` no rompa el resolver y que `token_usage=false` oculte columna + stats + chart.
-4. Verificar el flujo completo en el panel fixture: upload → reindex → chunks → Playground → save/reset de AI Settings.
+3. Revisar los flags con `false` y `true`, en especial que `settings=false` no rompa el resolver, que `token_usage=false` oculte columna + stats + chart y que `api=false` saque el resource API Keys y las rutas `/v1`.
+4. Verificar el flujo completo en el panel fixture: upload → reindex → chunks → Playground → save/reset de AI Settings → alta/rotate/revoke de una API key.
 5. Tag semver en 0.x: **patch** para fixes (`0.4.3 → 0.4.4`), **minor** para features (`0.4.4 → 0.5.0`); actualizar `branch-alias` y constraints `^0.4` de los hermanos cuando corresponda.
 6. `git push origin main` y `git push origin vx.y.z`. Packagist se autoactualiza por el hook de GitHub; no se publica a mano.
 7. Verificación con **instalación limpia**: `composer require freddymx/ai-kit-filament:<versión>` en un proyecto Laravel 12/13 con PHP 8.5, registrar el plugin y confirmar que `/admin` muestra el grupo `AI Kit`.
@@ -170,4 +185,4 @@ El CI corre al publicar el release, así que conviene confirmar que el workflow 
 - Requiere **PHP 8.5 y Filament 5**: no hay compatibilidad con versiones anteriores del stack en esta rama `0.4.x`.
 - `DocumentResource` no aparece en el menú (se gestiona dentro de Collection); los widgets tampoco se registran panel-wide. Son decisiones deliberadas, no bugs.
 - `laravel/pao` está en `require-dev` pero no se usa en este paquete.
-- Esta guía refleja el estado del repo al **25/11/2026**. Después de cada release conviene revisarla, sobre todo la versión publicada, el resultado de los tests y las constraints `^0.4`.
+- Esta guía refleja el estado del repo al **10/12/2026**. Después de cada release conviene revisarla, sobre todo la versión publicada, el resultado de los tests y las constraints `^0.4`.
