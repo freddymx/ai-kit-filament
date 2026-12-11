@@ -23,7 +23,7 @@ El vendor Composer es `freddymx`, pero el **namespace PHP sigue siendo `Solution
 ## 3. Stack y requisitos
 
 - **PHP** `^8.5`; **Laravel** `^12.0|^13.0` (`illuminate/support` + dev `laravel/framework`).
-- **Filament** `^5.11` (en el `composer.lock` de desarrollo: `v5.12.0`).
+- **Filament** `^5.12.1` (el mínimo subió por los advisories de 5.12.0 y anteriores, incluido el bypass de autorización de acciones montadas).
 - **Livewire 4** (transitivo vía Filament; lock `v4.4.10`). No hay build step: vistas Blade con estilos inline, sin compilar JS/CSS.
 - `freddymx/ai-kit-core: ^0.5` y `freddymx/ai-kit-ui-livewire: ^0.5`.
 - **Tests:** Pest `^5.0` (lock `v5.3.7`) + `orchestra/testbench: ^10.0|^11.0`.
@@ -31,7 +31,7 @@ El vendor Composer es `freddymx`, pero el **namespace PHP sigue siendo `Solution
 
 ## 4. Estado actual
 
-- **Versión publicada: `v0.5.0`** (tag exacto en `HEAD`, `git describe` → `v0.5.0`).
+- **Versión publicada: `v0.5.1`** (tag exacto en `HEAD`, `git describe` → `v0.5.1`).
 - **Tests: `34 passed / 212 assertions`** (`vendor/bin/pest`, verificado en este repo).
 - Capacidades implementadas:
   - **Collections** con *relation manager* de Documents: upload de `pdf`, `txt`, `md`, `html`, `.docx`, `.xlsx`, **Add from URL**, ver chunks, re-index, delete, badge de status (`pending / processing / indexed / failed`) y `chunk_count`.

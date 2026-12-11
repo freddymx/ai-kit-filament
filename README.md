@@ -200,7 +200,7 @@ MCP (all in `ai-kit-core`).
 ## Upgrading from ai-kit 0.2
 
 This package is part of the **0.3 breaking release** of the ai-kit suite: PHP
-**8.5+**, Filament **^5.11**, Pest **5**, `ai-kit-core` and
+**8.5+**, Filament **^5.12.1**, Pest **5**, `ai-kit-core` and
 `ai-kit-ui-livewire` at `^0.3`, and `dev-main` aliased to `0.3.x-dev`. Upgrade
 the whole suite in lockstep.
 
