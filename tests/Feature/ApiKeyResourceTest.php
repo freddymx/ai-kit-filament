@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use SolutionForest\AiKit\Filament\Resources\ApiKeyResource;
 use SolutionForest\AiKit\Filament\Resources\ApiKeyResource\Pages\CreateApiKey;
+use SolutionForest\AiKit\Filament\Resources\ApiKeyResource\Pages\EditApiKey;
 use SolutionForest\AiKit\Filament\Resources\ApiKeyResource\Pages\ListApiKeys;
 use SolutionForest\AiKit\Models\ApiKey;
 use SolutionForest\AiKit\Models\Collection;
@@ -30,6 +31,7 @@ it('creates a key through the panel and shows the token once', function (): void
     Livewire::test(CreateApiKey::class)
         ->fillForm([
             'name' => 'Acme client',
+            'allow_all_collections' => false,
             'collections' => ['handbook'],
         ])
         ->call('create')
@@ -77,7 +79,67 @@ it('hides the rotate and revoke actions on revoked keys', function (): void {
     app(ApiKeyService::class)->revoke($key);
 
     Livewire::test(ListApiKeys::class)
-        ->assertTableActionHidden('revoke', $key);
+        ->assertTableActionHidden('revoke', $key)
+        ->assertTableActionHidden('rotate', $key)
+        // Deleting is only offered once the key is revoked.
+        ->assertTableActionVisible('delete', $key);
+});
+
+it('only offers delete on revoked keys', function (): void {
+    ['key' => $key] = app(ApiKeyService::class)->create('Active client');
+
+    Livewire::test(ListApiKeys::class)
+        ->assertTableActionHidden('delete', $key);
+});
+
+it('creates an unrestricted key by default', function (): void {
+    Livewire::test(CreateApiKey::class)
+        ->fillForm([
+            'name' => 'All bases',
+            'allow_all_collections' => true,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(ApiKey::sole()->collections)->toBeNull();
+});
+
+it('requires a collection when the key is scoped', function (): void {
+    Livewire::test(CreateApiKey::class)
+        ->fillForm([
+            'name' => 'Scoped',
+            'allow_all_collections' => false,
+            'collections' => [],
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['collections' => 'required']);
+
+    expect(ApiKey::count())->toBe(0);
+});
+
+it('switches a scoped key to every knowledge base when editing', function (): void {
+    Collection::create(['name' => 'Handbook', 'slug' => 'handbook']);
+
+    ['key' => $key] = app(ApiKeyService::class)->create('Scoped', ['handbook']);
+
+    Livewire::test(EditApiKey::class, ['record' => $key->getRouteKey()])
+        ->assertFormSet([
+            'allow_all_collections' => false,
+            'collections' => ['handbook'],
+        ])
+        ->fillForm(['allow_all_collections' => true])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($key->fresh()->collections)->toBeNull();
+});
+
+it('treats a legacy empty list as unrestricted when editing', function (): void {
+    ['key' => $key] = app(ApiKeyService::class)->create('Legacy');
+    $key->forceFill(['collections' => []])->save();
+
+    Livewire::test(EditApiKey::class, ['record' => $key->getRouteKey()])
+        ->assertFormSet(['allow_all_collections' => true]);
 });
 
 it('allows key management when no gate is defined', function (): void {

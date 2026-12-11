@@ -26,9 +26,11 @@ final class CreateApiKey extends CreateRecord
      */
     protected function handleRecordCreation(array $data): Model
     {
+        $all = (bool) ($data['allow_all_collections'] ?? true);
+
         ['key' => $key, 'token' => $token] = app(ApiKeyService::class)->create(
             (string) $data['name'],
-            (array) ($data['collections'] ?? []),
+            $all ? [] : (array) ($data['collections'] ?? []),
             filled($data['expires_at'] ?? null) ? CarbonImmutable::parse($data['expires_at']) : null,
         );
 

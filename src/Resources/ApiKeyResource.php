@@ -10,8 +10,10 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -103,11 +105,19 @@ final class ApiKeyResource extends Resource
                 ->maxLength(255)
                 ->helperText('A label to recognise the client that uses this key.'),
 
+            Toggle::make('allow_all_collections')
+                ->label('Allow every knowledge base')
+                ->helperText('Turn off to scope the key to the collections you select below.')
+                ->default(true)
+                ->live(),
+
             Select::make('collections')
                 ->label('Allowed knowledge bases')
                 ->multiple()
                 ->options(fn (): array => app(CollectionService::class)->all()->pluck('name', 'slug')->all())
-                ->helperText('Leave empty to allow every knowledge base. A key can only query the collections selected here.'),
+                ->required(fn (Get $get): bool => ! $get('allow_all_collections'))
+                ->visible(fn (Get $get): bool => ! $get('allow_all_collections'))
+                ->helperText('The key can only query the collections selected here.'),
 
             DateTimePicker::make('expires_at')
                 ->label('Expires at')
@@ -140,7 +150,11 @@ final class ApiKeyResource extends Resource
             ->recordActions([
                 self::rotateAction(),
                 self::revokeAction(),
-                DeleteAction::make(),
+                // Only revoked keys can be deleted: deleting an active key
+                // destroys the audit trail, so revoke first.
+                DeleteAction::make()
+                    ->visible(fn (ApiKey $record): bool => $record->isRevoked())
+                    ->modalDescription('This removes the key and its history. Revoke keys first if you want to keep the audit trail.'),
             ])
             ->defaultSort('id', 'desc')
             ->emptyStateHeading('No API keys yet')
@@ -156,6 +170,7 @@ final class ApiKeyResource extends Resource
             ->requiresConfirmation()
             ->modalHeading('Rotate this API key?')
             ->modalDescription('The current token stops working immediately. Copy the new token from the notification — it will not be shown again.')
+            ->visible(fn (ApiKey $record): bool => ! $record->isRevoked())
             ->action(function (ApiKey $record): void {
                 ['token' => $token] = app(ApiKeyService::class)->rotate($record);
 
