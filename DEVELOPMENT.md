@@ -31,7 +31,7 @@ El vendor Composer es `freddymx`, pero el **namespace PHP sigue siendo `Solution
 
 ## 4. Estado actual
 
-- **Versión publicada: `v0.5.3`** (tag exacto en `HEAD`, `git describe` → `v0.5.3`).
+- **Versión publicada: `v0.5.3`** (último tag; `main` puede tener commits de documentación después).
 - **Tests: `40 passed / 241 assertions`** (`vendor/bin/pest`, verificado en este repo).
 - Capacidades implementadas:
   - **Collections** con *relation manager* de Documents: upload de `pdf`, `txt`, `md`, `html`, `.docx`, `.xlsx`, **Add from URL**, ver chunks, re-index, delete, badge de status (`pending / processing / indexed / failed`) y `chunk_count`.
