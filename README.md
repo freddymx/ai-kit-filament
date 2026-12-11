@@ -153,6 +153,18 @@ useless without the API. The same operations are available headless:
 core's `ai_kit_api_keys` table, so run `php artisan migrate` after upgrading
 (the migration ships with `freddymx/ai-kit-core`).
 
+**Authorization:** panel access is the boundary by default. Define the
+`manage-ai-kit-api-keys` gate to restrict who can list, create, rotate or revoke
+keys:
+
+```php
+// AuthServiceProvider::boot()
+Gate::define('manage-ai-kit-api-keys', fn (User $user): bool => $user->isAdmin());
+```
+
+Model policies for `SolutionForest\AiKit\Models\ApiKey` keep working on top:
+the resource only adds the gate check.
+
 ## Optional features
 
 Toggle in `config/ai-kit.php` (or `.env`):

@@ -31,15 +31,15 @@ El vendor Composer es `freddymx`, pero el **namespace PHP sigue siendo `Solution
 
 ## 4. Estado actual
 
-- **Versión publicada: `v0.5.1`** (tag exacto en `HEAD`, `git describe` → `v0.5.1`).
-- **Tests: `34 passed / 212 assertions`** (`vendor/bin/pest`, verificado en este repo).
+- **Versión publicada: `v0.5.2`** (tag exacto en `HEAD`, `git describe` → `v0.5.2`).
+- **Tests: `36 passed / 218 assertions`** (`vendor/bin/pest`, verificado en este repo).
 - Capacidades implementadas:
   - **Collections** con *relation manager* de Documents: upload de `pdf`, `txt`, `md`, `html`, `.docx`, `.xlsx`, **Add from URL**, ver chunks, re-index, delete, badge de status (`pending / processing / indexed / failed`) y `chunk_count`.
   - **Conversations**: columna con tokens totales (in / out) y vista de mensajes con tokens por mensaje; `canCreate()` es `false`, pero se pueden borrar (acción de fila y bulk, ambas con confirmación; `canDelete()` / `canDeleteAny()` devuelven `true`). El observer del core elimina los mensajes junto con la conversación.
   - **Playground**: chat en vivo embebido del paquete UI con selector de collection incluido (`:collection-selector="true"`); la página no tiene `<select>` propio.
   - **Dashboard** propio (`AI Kit → Dashboard`): documents indexed, chunks, conversaciones de la semana, tokens (30d), costo estimado (30d) y chart apilado prompt vs. completion por día.
   - **AI Settings page**: overrides de provider en DB con descubrimiento de modelos locales; feature flags.
-  - **API Keys**: resource para las credenciales del API RAG (`{prefix}/v1`). Crear con nombre + collections permitidas + expiración; el token se muestra una sola vez; acciones rotate/revoke; columnas de prefijo, estado, último uso y expiración. Registrado solo con `features.api`.
+  - **API Keys**: resource para las credenciales del API RAG (`{prefix}/v1`). Crear con nombre + collections permitidas + expiración; el token se muestra una sola vez; acciones rotate/revoke; columnas de prefijo, estado, último uso y expiración. Registrado solo con `features.api` y protegido por la gate opcional `manage-ai-kit-api-keys`.
 - `composer validate` pasa sin errores.
 
 ## 5. Estructura del código
@@ -112,13 +112,14 @@ Ruta `/admin/ai-settings` en el setup default, grupo `AI Kit`, `navigationSort =
 - **Tenancy**: `ApiKey` usa `BelongsToTenant`; con tenancy activa, el `tenant_id` se estampa al crear la key y es el tenant que el middleware del core activa en cada request. Sin tenant activo en el panel el listado no filtra (mismo criterio que el resto de resources).
 - **Paridad CLI**: `php artisan ai-kit:key {list|new|show|rotate|revoke|delete}` (incluye `--collection=*`, `--expires=`, `--tenant=`, `--json`).
 - **Requisito**: la tabla `ai_kit_api_keys` la aporta el core; correr `php artisan migrate` tras actualizar.
+- **Autorización**: `ApiKeyResource::canManage()` consulta la ability `manage-ai-kit-api-keys` con `Filament::auth()->user()`. Si la app no la define, el límite es el acceso al panel (igual que el resto de resources); si la define y deniega, se ocultan nav, create, edit y delete. Las policies del modelo `ApiKey` se siguen aplicando (los overrides solo pueden denegar de más).
 
 ## 7. Flujo de desarrollo local
 
 ```bash
 cd ../ai-kit-filament
 composer install          # usa los path repos ../ai-kit-core y ../ai-kit-ui-livewire
-vendor/bin/pest           # 34 passed / 212 assertions
+vendor/bin/pest           # 36 passed / 218 assertions
 composer validate
 ```
 
@@ -168,7 +169,7 @@ public function panel(Panel $panel): Panel
 
 Checklist antes de publicar:
 
-1. `vendor/bin/pest` en este paquete (y en los hermanos si el cambio es transversal) — estado actual: `34 passed / 212 assertions`.
+1. `vendor/bin/pest` en este paquete (y en los hermanos si el cambio es transversal) — estado actual: `36 passed / 218 assertions`.
 2. `composer validate` sin errores.
 3. Revisar los flags con `false` y `true`, en especial que `settings=false` no rompa el resolver, que `token_usage=false` oculte columna + stats + chart y que `api=false` saque el resource API Keys y las rutas `/v1`.
 4. Verificar el flujo completo en el panel fixture: upload → reindex → chunks → Playground → save/reset de AI Settings → alta/rotate/revoke de una API key.
