@@ -140,12 +140,14 @@ deletes the row and re-applies the `.env` values just as immediately.
 ### API keys
 
 **AI Kit → API Keys** manages the credentials for the key-authenticated RAG API
-(`POST {prefix}/v1/ask|search|ask/stream`). Create a key, optionally scope it to
-one or more **knowledge bases** (empty = all), and set an expiry. The plaintext
-token is shown **once**, in a persistent notification on create/rotate — only
-its hash is stored, so copy it then. Row actions: **Rotate** (new token, the old
-one dies immediately) and **Revoke** (requests start failing with 401). The
-table shows the token prefix, allowed collections, status, and last use.
+(`POST {prefix}/v1/ask|search|ask/stream`). Create a key and either allow **every
+knowledge base** or scope it to specific collections, with an optional expiry.
+The plaintext token is shown **once**, in a persistent notification on
+create/rotate — only its hash is stored, so copy it then. Row actions: **Rotate**
+(new token, the old one dies immediately; active keys only) and **Revoke**
+(requests start failing with 401). **Delete** is offered only on revoked keys so
+the audit trail is not lost by accident. The table shows the token prefix,
+allowed collections, status, and last use.
 
 The resource is registered only while `ai-kit.features.api` is on — keys are
 useless without the API. The same operations are available headless:

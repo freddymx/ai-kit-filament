@@ -31,8 +31,8 @@ El vendor Composer es `freddymx`, pero el **namespace PHP sigue siendo `Solution
 
 ## 4. Estado actual
 
-- **Versión publicada: `v0.5.2`** (tag exacto en `HEAD`, `git describe` → `v0.5.2`).
-- **Tests: `36 passed / 218 assertions`** (`vendor/bin/pest`, verificado en este repo).
+- **Versión publicada: `v0.5.3`** (tag exacto en `HEAD`, `git describe` → `v0.5.3`).
+- **Tests: `40 passed / 241 assertions`** (`vendor/bin/pest`, verificado en este repo).
 - Capacidades implementadas:
   - **Collections** con *relation manager* de Documents: upload de `pdf`, `txt`, `md`, `html`, `.docx`, `.xlsx`, **Add from URL**, ver chunks, re-index, delete, badge de status (`pending / processing / indexed / failed`) y `chunk_count`.
   - **Conversations**: columna con tokens totales (in / out) y vista de mensajes con tokens por mensaje; `canCreate()` es `false`, pero se pueden borrar (acción de fila y bulk, ambas con confirmación; `canDelete()` / `canDeleteAny()` devuelven `true`). El observer del core elimina los mensajes junto con la conversación.
@@ -106,9 +106,10 @@ Ruta `/admin/ai-settings` en el setup default, grupo `AI Kit`, `navigationSort =
 
 **AI Kit → API Keys** (`ApiKeyResource`, `navigationSort = 3`) gestiona las credenciales del API RAG del core (`POST {prefix}/v1/ask|search|ask/stream`). Se registra **solo** si `features.api` está en `true`.
 
-- **Form**: `name` (label), `collections` (multi-select de slugs vía `CollectionService::all()`; vacío = todas las bases) y `expires_at` (opcional). No hay campo de token: se genera en el servidor.
-- **Alta**: `CreateApiKey::handleRecordCreation()` delega en `ApiKeyService::create()`, que genera el token y persiste únicamente `hash('sha256', …)` + el prefijo visible. La página guarda el texto plano en una propiedad privada y lo muestra en una `Notification` persistente (`getCreatedNotification()`) — es la única vez que se ve.
-- **Acciones de fila**: `rotate` (regenera el token, lo muestra en una notificación persistente y des-revoca la key; el token anterior falla al instante), `revoke` (setea `revoked_at`; visible solo si la key está activa) y `DeleteAction`. El estado (`active` / `expired` / `revoked`) lo calcula `ApiKey::status()` y se muestra como badge.
+- **Form**: `name` (label), a *Allow every knowledge base* toggle (on by default) and, when it is off, a required multi-select of collection slugs (`CollectionService::all()`), plus `expires_at` (optional). No token field: it is generated server-side.
+- **Alta**: `CreateApiKey::handleRecordCreation()` delega en `ApiKeyService::create()`, que genera el token y persiste únicamente `hash('sha256', …)` + el prefijo visible. La página guarda el texto plano en una propiedad privada y lo muestra en una `Notification` persistente (`getCreatedNotification()`) — es la única vez que se ve. El toggle se traduce a `collections = null` (todas) o a la lista elegida.
+- **Acciones de fila**: `rotate` (regenera el token y lo muestra en una notificación persistente; solo visible en keys activas), `revoke` (setea `revoked_at`; visible solo si la key está activa) y `delete` (solo visible para keys revocadas, para conservar la auditoría). El estado (`active` / `expired` / `revoked`) lo calcula `ApiKey::status()` y se muestra como badge.
+- **Edición**: `EditApiKey` hidrata el toggle desde `blank(collections)` (null o lista vacía legacy) (`mutateFormDataBeforeFill`) y lo mapea de vuelta a `null` o a la lista antes de guardar (`mutateFormDataBeforeSave`).
 - **Tenancy**: `ApiKey` usa `BelongsToTenant`; con tenancy activa, el `tenant_id` se estampa al crear la key y es el tenant que el middleware del core activa en cada request. Sin tenant activo en el panel el listado no filtra (mismo criterio que el resto de resources).
 - **Paridad CLI**: `php artisan ai-kit:key {list|new|show|rotate|revoke|delete}` (incluye `--collection=*`, `--expires=`, `--tenant=`, `--json`).
 - **Requisito**: la tabla `ai_kit_api_keys` la aporta el core; correr `php artisan migrate` tras actualizar.
@@ -119,7 +120,7 @@ Ruta `/admin/ai-settings` en el setup default, grupo `AI Kit`, `navigationSort =
 ```bash
 cd ../ai-kit-filament
 composer install          # usa los path repos ../ai-kit-core y ../ai-kit-ui-livewire
-vendor/bin/pest           # 36 passed / 218 assertions
+vendor/bin/pest           # 40 passed / 241 assertions
 composer validate
 ```
 
@@ -169,7 +170,7 @@ public function panel(Panel $panel): Panel
 
 Checklist antes de publicar:
 
-1. `vendor/bin/pest` en este paquete (y en los hermanos si el cambio es transversal) — estado actual: `36 passed / 218 assertions`.
+1. `vendor/bin/pest` en este paquete (y en los hermanos si el cambio es transversal) — estado actual: `40 passed / 241 assertions`.
 2. `composer validate` sin errores.
 3. Revisar los flags con `false` y `true`, en especial que `settings=false` no rompa el resolver, que `token_usage=false` oculte columna + stats + chart y que `api=false` saque el resource API Keys y las rutas `/v1`.
 4. Verificar el flujo completo en el panel fixture: upload → reindex → chunks → Playground → save/reset de AI Settings → alta/rotate/revoke de una API key.
