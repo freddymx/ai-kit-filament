@@ -14,7 +14,7 @@
     "require": {
         "php": "^8.5",
         "illuminate/support": "^12.0|^13.0",
-        "filament/filament": "^5.11",
+        "filament/filament": "^5.12.1",
         "freddymx/ai-kit-core": "^0.5",
         "freddymx/ai-kit-ui-livewire": "^0.5"
     },
