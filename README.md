@@ -150,7 +150,9 @@ the audit trail is not lost by accident. The table shows the token prefix,
 allowed collections, status, and last use.
 
 The resource is registered only while `ai-kit.features.api` is on — keys are
-useless without the API. The same operations are available headless:
+useless without the API. Full guide (endpoints, scoping, limits, errors, curl):
+[`ai-kit-core/docs/api-keys.md`](https://github.com/freddymx/ai-kit-core/blob/main/docs/api-keys.md).
+The same operations are available headless:
 `php artisan ai-kit:key {list|new|show|rotate|revoke|delete}`. Keys live in the
 core's `ai_kit_api_keys` table, so run `php artisan migrate` after upgrading
 (the migration ships with `freddymx/ai-kit-core`).
