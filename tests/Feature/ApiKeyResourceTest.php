@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use SolutionForest\AiKit\Filament\Resources\ApiKeyResource;
 use SolutionForest\AiKit\Filament\Resources\ApiKeyResource\Pages\CreateApiKey;
@@ -77,4 +78,26 @@ it('hides the rotate and revoke actions on revoked keys', function (): void {
 
     Livewire::test(ListApiKeys::class)
         ->assertTableActionHidden('revoke', $key);
+});
+
+it('allows key management when no gate is defined', function (): void {
+    expect(ApiKeyResource::canViewAny())->toBeTrue()
+        ->and(ApiKeyResource::canCreate())->toBeTrue();
+});
+
+it('honours the manage-ai-kit-api-keys gate', function (): void {
+    $user = new class extends \Illuminate\Foundation\Auth\User {};
+    $user->forceFill(['id' => 1]);
+
+    $this->actingAs($user);
+
+    Gate::define(ApiKeyResource::ABILITY, fn (): bool => false);
+
+    expect(ApiKeyResource::canViewAny())->toBeFalse()
+        ->and(ApiKeyResource::canCreate())->toBeFalse();
+
+    Gate::define(ApiKeyResource::ABILITY, fn (): bool => true);
+
+    expect(ApiKeyResource::canViewAny())->toBeTrue()
+        ->and(ApiKeyResource::canCreate())->toBeTrue();
 });

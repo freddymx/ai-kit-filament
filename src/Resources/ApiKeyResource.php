@@ -6,6 +6,7 @@ namespace SolutionForest\AiKit\Filament\Resources;
 
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -14,6 +15,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 use SolutionForest\AiKit\Filament\Resources\ApiKeyResource\Pages;
 use SolutionForest\AiKit\Models\ApiKey;
 use SolutionForest\AiKit\Services\ApiKeyService;
@@ -25,9 +28,16 @@ use SolutionForest\AiKit\Services\CollectionService;
  *
  * Tokens are only ever shown once (on create/rotate) — the panel stores and
  * displays the hash prefix, never the plaintext.
+ *
+ * Authorization: panel access is the boundary by default. Define the
+ * `manage-ai-kit-api-keys` gate (e.g. `fn (User $user) => $user->isAdmin()`)
+ * to restrict who can list, create, rotate or revoke keys.
  */
 final class ApiKeyResource extends Resource
 {
+    /** Optional gate that restricts API key management. */
+    public const ABILITY = 'manage-ai-kit-api-keys';
+
     protected static ?string $model = ApiKey::class;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-key';
@@ -39,6 +49,51 @@ final class ApiKeyResource extends Resource
     protected static ?int $navigationSort = 3;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function canViewAny(): bool
+    {
+        return static::canManage() && parent::canViewAny();
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return static::canManage() && parent::canView($record);
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::canManage() && parent::canCreate();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return static::canManage() && parent::canEdit($record);
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return static::canManage() && parent::canDelete($record);
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::canManage() && parent::canDeleteAny();
+    }
+
+    /**
+     * Allow key management unless the app defines the gate and denies it. The
+     * parent checks keep any model policy you add in place.
+     */
+    private static function canManage(): bool
+    {
+        if (! Gate::has(self::ABILITY)) {
+            return true;
+        }
+
+        // Resolve against the panel's authenticated user, not the default
+        // guard (they can differ in multi-guard panels).
+        return Gate::forUser(Filament::auth()->user())->allows(self::ABILITY);
+    }
 
     public static function form(Schema $schema): Schema
     {
