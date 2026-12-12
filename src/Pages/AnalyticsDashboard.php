@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SolutionForest\AiKit\Filament\Pages;
 
 use Filament\Pages\Page;
+use SolutionForest\AiKit\Filament\Support\KitVersions;
 use SolutionForest\AiKit\Filament\Widgets\AiKitStatsWidget;
 use SolutionForest\AiKit\Filament\Widgets\TokenUsageChart;
 
@@ -46,5 +47,13 @@ final class AnalyticsDashboard extends Page
     public function getHeaderWidgetsColumns(): int | array
     {
         return 2;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getViewData(): array
+    {
+        return ['versions' => KitVersions::all()];
     }
 }

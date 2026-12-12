@@ -18,6 +18,7 @@ use Filament\Schemas\Schema;
 use Illuminate\Support\HtmlString;
 use RuntimeException;
 use SolutionForest\AiKit\Facades\AiKit;
+use SolutionForest\AiKit\Filament\Support\KitVersions;
 use SolutionForest\AiKit\Filament\Support\LocalModelDiscovery;
 use SolutionForest\AiKit\Support\AiProviderResolver;
 use SolutionForest\AiKit\Support\AiSettings;
@@ -177,6 +178,15 @@ final class AiSettingsPage extends Page
                     ->collapsed()
                     ->schema([
                         Html::make(fn (): HtmlString => $this->originsHtml()),
+                    ]),
+
+                Section::make('Kit versions')
+                    ->description('The ai-kit packages and the runtime this panel is using.')
+                    ->collapsed()
+                    ->schema([
+                        Html::make(fn () => view('ai-kit-filament::partials.kit-versions', [
+                            'versions' => KitVersions::all(),
+                        ])),
                     ]),
             ])
                 ->id('save')
