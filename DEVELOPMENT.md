@@ -12,27 +12,27 @@ Concretamente, resuelve el "no-code" del pipeline RAG: crear una collection, sub
 
 | Paquete | Rol | Dependencia |
 | --- | --- | --- |
-| `freddymx/ai-kit-core` | Ingestion, retrieval, agents, CLI, HTTP API, MCP, `AiProviderResolver` / `UsageStats` | requerido `^0.5` |
-| `freddymx/ai-kit-ui-livewire` | Componente `<livewire:ai-kit.chat>` (Livewire 4) con streaming y citas | requerido `^0.5` |
+| `freddymx/ai-kit-core` | Ingestion, retrieval, agents, CLI, HTTP API, MCP, `AiProviderResolver` / `UsageStats` | requerido `^0.6` |
+| `freddymx/ai-kit-ui-livewire` | Componente `<livewire:ai-kit.chat>` (Livewire 4) con streaming y citas | requerido `^0.6` |
 | **`freddymx/ai-kit-filament`** (este) | Panel de administración Filament v5 | — |
 
 Es **una de las cuatro caras sobre el mismo service layer**: la misma lógica es scriptable por CLI, invocable por HTTP API y expuesta a agentes vía MCP (todo en `ai-kit-core`), además de este panel. El Playground **embebe el componente Livewire del paquete UI** (`<livewire:ai-kit.chat :collection="..." :collection-selector="true" :history="true">`), no reimplementa el chat ni su selector de base.
 
-El vendor Composer es `freddymx`, pero el **namespace PHP sigue siendo `SolutionForest\AiKit\Filament\`** (PSR-4 `src/`). `dev-main` tiene branch alias `0.5.x-dev`.
+El vendor Composer es `freddymx`, pero el **namespace PHP sigue siendo `SolutionForest\AiKit\Filament\`** (PSR-4 `src/`). `dev-main` tiene branch alias `0.6.x-dev`.
 
 ## 3. Stack y requisitos
 
 - **PHP** `^8.5`; **Laravel** `^12.0|^13.0` (`illuminate/support` + dev `laravel/framework`).
 - **Filament** `^5.12.1` (el mínimo subió por los advisories de 5.12.0 y anteriores, incluido el bypass de autorización de acciones montadas).
 - **Livewire 4** (transitivo vía Filament; lock `v4.4.10`). No hay build step: vistas Blade con estilos inline, sin compilar JS/CSS.
-- `freddymx/ai-kit-core: ^0.5` y `freddymx/ai-kit-ui-livewire: ^0.5`.
+- `freddymx/ai-kit-core: ^0.6` y `freddymx/ai-kit-ui-livewire: ^0.6`.
 - **Tests:** Pest `^5.0` (lock `v5.3.7`) + `orchestra/testbench: ^10.0|^11.0`.
 - **Dev-deps adicionales:** `laravel/boost: ^2.10`, `laravel/pao: ^1.1` (esta última no se usa en `src/` ni en tests, al igual que en el core).
 
 ## 4. Estado actual
 
-- **Versión publicada: `v0.5.3`** (último tag; `main` puede tener commits de documentación después).
-- **Tests: `40 passed / 241 assertions`** (`vendor/bin/pest`, verificado en este repo).
+- **Versión publicada: `v0.6.0`** (último tag; `main` puede tener commits de documentación después).
+- **Tests: `41 passed / 243 assertions`** (`vendor/bin/pest`, verificado en este repo).
 - Capacidades implementadas:
   - **Collections** con *relation manager* de Documents: upload de `pdf`, `txt`, `md`, `html`, `.docx`, `.xlsx`, **Add from URL**, ver chunks, re-index, delete, badge de status (`pending / processing / indexed / failed`) y `chunk_count`.
   - **Conversations**: columna con tokens totales (in / out) y vista de mensajes con tokens por mensaje; `canCreate()` es `false`, pero se pueden borrar (acción de fila y bulk, ambas con confirmación; `canDelete()` / `canDeleteAny()` devuelven `true`). El observer del core elimina los mensajes junto con la conversación.
@@ -120,7 +120,7 @@ Ruta `/admin/ai-settings` en el setup default, grupo `AI Kit`, `navigationSort =
 ```bash
 cd ../ai-kit-filament
 composer install          # usa los path repos ../ai-kit-core y ../ai-kit-ui-livewire
-vendor/bin/pest           # 40 passed / 241 assertions
+vendor/bin/pest           # 41 passed / 243 assertions
 composer validate
 ```
 
@@ -128,7 +128,7 @@ Los siblings viven al mismo nivel y se declaran como repos `path` con `symlink: 
 
 `.github/workflows/tests.yml` corre solo con `release: [published]` y `workflow_dispatch` (no en cada push), sobre PHP `8.5`, con `zip, sqlite3, pdo_sqlite`, y clona `../ai-kit-core` y `../ai-kit-ui-livewire` antes de instalar.
 
-**Cambios transversales:** publicar siempre en orden **core → ui-livewire → filament**. En 0.x, `^0.5` cubre `0.5.*` pero **no** `0.6.0`: los tres paquetes se mueven juntos y hay que actualizar constraints y `branch-alias` en el mismo release. Los tags se publican por separado en cada repo.
+**Cambios transversales:** publicar siempre en orden **core → ui-livewire → filament**. En 0.x, `^0.6` cubre `0.6.*` pero **no** `0.7.0`: los tres paquetes se mueven juntos y hay que actualizar constraints y `branch-alias` en el mismo release. Los tags se publican por separado en cada repo.
 
 ## 8. Comandos y flujos clave
 
@@ -170,11 +170,11 @@ public function panel(Panel $panel): Panel
 
 Checklist antes de publicar:
 
-1. `vendor/bin/pest` en este paquete (y en los hermanos si el cambio es transversal) — estado actual: `40 passed / 241 assertions`.
+1. `vendor/bin/pest` en este paquete (y en los hermanos si el cambio es transversal) — estado actual: `41 passed / 243 assertions`.
 2. `composer validate` sin errores.
 3. Revisar los flags con `false` y `true`, en especial que `settings=false` no rompa el resolver, que `token_usage=false` oculte columna + stats + chart y que `api=false` saque el resource API Keys y las rutas `/v1`.
 4. Verificar el flujo completo en el panel fixture: upload → reindex → chunks → Playground → save/reset de AI Settings → alta/rotate/revoke de una API key.
-5. Tag semver en 0.x: **patch** para fixes (`0.5.0 → 0.5.1`), **minor** para features (`0.5.0 → 0.6.0`); actualizar `branch-alias` y constraints `^0.5` de los hermanos cuando corresponda.
+5. Tag semver en 0.x: **patch** para fixes (`0.6.0 → 0.6.1`), **minor** para features (`0.6.0 → 0.7.0`); actualizar `branch-alias` y constraints `^0.6` de los hermanos cuando corresponda.
 6. `git push origin main` y `git push origin vx.y.z`. Packagist se autoactualiza por el hook de GitHub; no se publica a mano.
 7. Verificación con **instalación limpia**: `composer require freddymx/ai-kit-filament:<versión>` en un proyecto Laravel 12/13 con PHP 8.5, registrar el plugin y confirmar que `/admin` muestra el grupo `AI Kit`.
 
@@ -187,4 +187,4 @@ El CI corre al publicar el release, así que conviene confirmar que el workflow 
 - Requiere **PHP 8.5 y Filament 5**: no hay compatibilidad con versiones anteriores del stack en esta rama `0.5.x`.
 - `DocumentResource` no aparece en el menú (se gestiona dentro de Collection); los widgets tampoco se registran panel-wide. Son decisiones deliberadas, no bugs.
 - `laravel/pao` está en `require-dev` pero no se usa en este paquete.
-- Esta guía refleja el estado del repo al **10/12/2026**. Después de cada release conviene revisarla, sobre todo la versión publicada, el resultado de los tests y las constraints `^0.5`.
+- Esta guía refleja el estado del repo al **12/12/2026**. Después de cada release conviene revisarla, sobre todo la versión publicada, el resultado de los tests y las constraints `^0.6`.
