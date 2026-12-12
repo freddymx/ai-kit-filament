@@ -31,8 +31,8 @@ El vendor Composer es `freddymx`, pero el **namespace PHP sigue siendo `Solution
 
 ## 4. Estado actual
 
-- **Versión publicada: `v0.6.0`** (último tag; `main` puede tener commits de documentación después).
-- **Tests: `41 passed / 243 assertions`** (`vendor/bin/pest`, verificado en este repo).
+- **Versión publicada: `v0.6.1`** (último tag; `main` puede tener commits de documentación después).
+- **Tests: `44 passed / 262 assertions`** (`vendor/bin/pest`, verificado en este repo).
 - Capacidades implementadas:
   - **Collections** con *relation manager* de Documents: upload de `pdf`, `txt`, `md`, `html`, `.docx`, `.xlsx`, **Add from URL**, ver chunks, re-index, delete, badge de status (`pending / processing / indexed / failed`) y `chunk_count`.
   - **Conversations**: columna con tokens totales (in / out) y vista de mensajes con tokens por mensaje; `canCreate()` es `false`, pero se pueden borrar (acción de fila y bulk, ambas con confirmación; `canDelete()` / `canDeleteAny()` devuelven `true`). El observer del core elimina los mensajes junto con la conversación.
@@ -58,7 +58,8 @@ src/Resources/
   CollectionResource/RelationManagers/DocumentsRelationManager.php
 src/Widgets/                        # AiKitStatsWidget, TokenUsageChart
 src/Support/LocalModelDiscovery.php # GET /v1/models o /api/tags, timeout 5s, nunca lanza
-resources/views/                    # analytics.blade.php, chunks.blade.php,
+src/Support/KitVersions.php        # versiones instaladas (core/ui/filament) vía InstalledVersions
+resources/views/                    # analytics.blade.php, partials/kit-versions.blade.php, chunks.blade.php,
                                     # conversation.blade.php, playground.blade.php,
                                     # filament/pages/ai-settings-page.blade.php
 tests/
@@ -67,6 +68,7 @@ tests/
   Feature/ConversationDeletionTest.php # borrado de conversación + mensajes vía observer del core
   Feature/SettingsPageTest.php      # 15 tests: page, save/reset, key, discovery, fallback
   Feature/ApiKeyResourceTest.php    # registro, alta con token único, rotate, revoke, acciones ocultas
+  Feature/KitVersionsTest.php       # 3 tests: versiones desde InstalledVersions, settings y dashboard
   Fixtures/AdminPanelProvider.php   # panel 'admin', path 'admin', AiKitPlugin
   Support/FakeEmbedder.php          # embedder determinístico (DIMENSIONS fijas)
 ```
@@ -120,7 +122,7 @@ Ruta `/admin/ai-settings` en el setup default, grupo `AI Kit`, `navigationSort =
 ```bash
 cd ../ai-kit-filament
 composer install          # usa los path repos ../ai-kit-core y ../ai-kit-ui-livewire
-vendor/bin/pest           # 41 passed / 243 assertions
+vendor/bin/pest           # 44 passed / 262 assertions
 composer validate
 ```
 
@@ -170,7 +172,7 @@ public function panel(Panel $panel): Panel
 
 Checklist antes de publicar:
 
-1. `vendor/bin/pest` en este paquete (y en los hermanos si el cambio es transversal) — estado actual: `41 passed / 243 assertions`.
+1. `vendor/bin/pest` en este paquete (y en los hermanos si el cambio es transversal) — estado actual: `44 passed / 262 assertions`.
 2. `composer validate` sin errores.
 3. Revisar los flags con `false` y `true`, en especial que `settings=false` no rompa el resolver, que `token_usage=false` oculte columna + stats + chart y que `api=false` saque el resource API Keys y las rutas `/v1`.
 4. Verificar el flujo completo en el panel fixture: upload → reindex → chunks → Playground → save/reset de AI Settings → alta/rotate/revoke de una API key.

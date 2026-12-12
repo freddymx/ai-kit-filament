@@ -97,7 +97,7 @@ A demo page: chat live against a knowledge base using the same Livewire componen
 
 ### Analytics dashboard
 
-A dedicated **Dashboard** page (under AI Kit, not the panel's default dashboard): documents indexed, chunks, conversations this week, **tokens (30d)**, **estimated cost (30d)**, and a **prompt vs. completion tokens-per-day** chart.
+A dedicated **Dashboard** page (under AI Kit, not the panel's default dashboard): documents indexed, chunks, conversations this week, **tokens (30d)**, **estimated cost (30d)**, and a **prompt vs. completion tokens-per-day** chart. A **Kit versions** table at the bottom lists the installed ai-kit packages and the runtime (PHP, Laravel, Filament), read from Composer's runtime API.
 
 ### AI settings
 
@@ -128,6 +128,10 @@ it, otherwise saving shows a warning instead of writing.
 - **Effective value origins** — a live table showing, per key, whether the value
   comes from the **database** or from **env**, plus the effective value (the key
   stays masked).
+- **Kit versions** — a collapsed section listing the installed `ai-kit-core`,
+  `ai-kit-ui-livewire` and `ai-kit-filament` versions (plus PHP, Laravel and
+  Filament), read from Composer's runtime API. Path/development installs show
+  `dev-main` with the short commit; released installs show their tag.
 
 **Precedence:** the database is the source of truth — a non-null value in
 `ai_kit_settings` always wins over `config/ai-kit.php` (and therefore over
